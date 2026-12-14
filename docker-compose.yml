@@ -17,11 +17,20 @@ services:
       - ./healthcheck.sh:/healthcheck.sh
     entrypoint: /gluetun-entrypoint.sh
     environment:
-      # --- Add your Gluetun variables below ---
-      - VPN_SERVICE_PROVIDER=protonvpn
-      - VPN_TYPE=wireguard
-      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
-      - SERVER_COUNTRIES=${SERVER_COUNTRIES}
+      # --- VPN provider, set in .env (see .env.example) ---
+      # Unset variables are passed empty, which Gluetun treats as not set.
+      # A provider needing other Gluetun variables: add them here the same way.
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER:-protonvpn}
+      - VPN_TYPE=${VPN_TYPE:-wireguard}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY:-}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES:-}
+      - WIREGUARD_PRESHARED_KEY=${WIREGUARD_PRESHARED_KEY:-}
+      - OPENVPN_USER=${OPENVPN_USER:-}
+      - OPENVPN_PASSWORD=${OPENVPN_PASSWORD:-}
+      # Exit location. The switcher rewrites whichever one the provider uses.
+      - SERVER_COUNTRIES=${SERVER_COUNTRIES:-}
+      - SERVER_REGIONS=${SERVER_REGIONS:-}
+      - SERVER_CITIES=${SERVER_CITIES:-}
       # --- Critical firewall settings for acting as a gateway ---
       - FIREWALL_OUTBOUND_SUBNETS=172.28.0.0/24,100.64.0.0/10
       # Disable Gluetun's built-in firewall to allow manual configuration.
@@ -84,10 +93,12 @@ services:
     depends_on:
       - gluetun
 
-  # Web UI to switch VPN exit country, exposed over the tailnet via
-  # `tailscale serve` (see start-tailscale.sh). Recreates gluetun via the
-  # mounted docker socket. COMPOSE_PROJECT_NAME must match the stack's project
-  # name (the directory name you run docker-compose from).
+  # Web UI to switch the VPN exit location, exposed over the tailnet via
+  # `tailscale serve` (see start-tailscale.sh). Lists the locations from
+  # gluetun's server list (./gluetun/servers), narrowed by SWITCHER_COUNTRIES
+  # in .env, and recreates gluetun via the mounted docker socket.
+  # COMPOSE_PROJECT_NAME must match the stack's project name (the directory
+  # name you run docker compose from).
   switcher:
     build: ./switcher
     container_name: vpn-switcher

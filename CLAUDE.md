@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Docker Compose stack that turns a host into a **Tailscale exit node whose traffic is routed through a Gluetun VPN** (ProtonVPN via WireGuard). Clients on the tailnet select this exit node and their internet traffic egresses through the VPN. There is no application code, build step, or test suite — it is shell scripts plus container orchestration.
+A Docker Compose stack that turns a host into a **Tailscale exit node whose traffic is routed through a Gluetun VPN** (ProtonVPN via WireGuard by default; the provider is set in `.env`). Clients on the tailnet select this exit node and their internet traffic egresses through the VPN. There is no application code, build step, or test suite — it is shell scripts plus container orchestration.
 
 status: in service as a tailnet exit node plus a tailnet-only HTTP proxy on `:8888`; the deployment host and its state are recorded in the infra repo; no open work recorded
 
@@ -28,7 +28,7 @@ docker exec gluetun iptables -t nat -L POSTROUTING -n -v
 docker exec tailscale ip rule
 ```
 
-Secrets live in `.env` (gitignored). Copy `.env.example` → `.env` and fill in `WIREGUARD_PRIVATE_KEY`, `TS_AUTHKEY`, and optionally `SERVER_COUNTRIES` / `TS_HOSTNAME`.
+Secrets and the VPN provider live in `.env` (gitignored). Copy `.env.example` → `.env` and fill in `TS_AUTHKEY`, `TS_HOSTNAME`, the provider block and `SERVER_COUNTRIES`; optionally `SWITCHER_COUNTRIES`.
 
 ## Architecture
 
@@ -36,7 +36,7 @@ Three containers on a static bridge network `vpn-net` (172.28.0.0/24):
 
 - **gluetun** (172.28.0.2) — the VPN gateway. Connects to ProtonVPN over WireGuard (`tun0`) and NATs forwarded traffic out through it. Exposes a control server on `:8000`.
 - **tailscale** (172.28.0.3) — joins the tailnet, advertises itself as an exit node, policy-routes exit traffic to gluetun, and `tailscale serve`s the switcher UI.
-- **switcher** (172.28.0.4) — Go web app (`switcher/`) to change exit country; rewrites `SERVER_COUNTRIES` in `.env` and recreates gluetun via the mounted docker socket.
+- **switcher** (172.28.0.4) — Go web app (`switcher/`) to change the exit location. It lists locations from gluetun's server list (`./gluetun/servers/<provider>.json`, filtered by `VPN_TYPE`, narrowed by `SWITCHER_COUNTRIES`), uses the first of country/region/city the provider has, rewrites the matching `SERVER_COUNTRIES`/`SERVER_REGIONS`/`SERVER_CITIES` line in `.env` and recreates gluetun via the mounted docker socket. It reads `.env` on every request.
 
 Traffic path: tailnet client → `tailscale0` in the tailscale container → (policy routing table 100) → gluetun `eth0` → gluetun `tun0` → ProtonVPN → internet.
 
@@ -74,11 +74,11 @@ Getting one container to route through another, then through a VPN, depends on s
 
 ### Where to make changes
 
-- VPN provider / region / WireGuard settings → `docker-compose.yml` env + `.env`.
+- VPN provider / region / WireGuard settings → `.env`; a provider variable not yet passed through → the `gluetun` service's `environment` in `docker-compose.yml` (empty when unset; Gluetun treats empty as unset).
 - Routing / NAT / firewall / DNS behavior → `setup-gluetun.sh` (VPN side) and `start-tailscale.sh` (tailnet side).
 - Restart/health behavior → `healthcheck.sh`.
 - Container update cadence → `deploy/vpn-ts-update.{sh,service,timer}` and the
   image tags in `docker-compose.yml`.
-- Country switcher → `switcher/main.go` (allow-list, env rewrite, compose recreate). `COMPOSE_PROJECT_NAME` in the switcher service must match the stack's compose project name or it will create duplicate containers instead of recreating gluetun.
+- Location switcher → `switcher/main.go` (server-list parsing, allow-list, env rewrite, compose recreate). `COMPOSE_PROJECT_NAME` in the switcher service must match the stack's compose project name or it will create duplicate containers instead of recreating gluetun.
 
 History before the public release (including the original audit and the switcher's design notes) is kept only in the local `archive-history` branch; never push it.
