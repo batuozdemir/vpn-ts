@@ -1,5 +1,10 @@
-# Secrets - DO NOT COMMIT
+# Secrets - DO NOT COMMIT (including backups like .env.bak-*)
 .env
+.env.*
+!.env.example
+
+# Hand-made backups of edited files
+*.bak-*
 
 # Runtime state (mounted volumes)
 /gluetun/

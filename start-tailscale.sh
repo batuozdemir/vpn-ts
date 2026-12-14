@@ -1,6 +1,11 @@
 #!/bin/sh
 set -e
 
+# Use the nftables backend. The image defaults to iptables-legacy, and a host
+# kernel without the legacy tables loaded (e.g. Ubuntu 26.04, kernel 7.0) fails
+# on `-t mangle`. tailscaled is switched to nft in docker-compose.yml as well.
+iptables() { iptables-nft "$@"; }
+
 # --- Static IPs (must match docker-compose.yml) -----------------------------
 GLUETUN_IP=172.28.0.2
 SWITCHER_IP=172.28.0.4

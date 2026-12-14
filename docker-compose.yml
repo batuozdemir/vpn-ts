@@ -74,6 +74,8 @@ services:
       - TS_AUTHKEY=${TS_AUTHKEY}
       - TS_HOSTNAME=${TS_HOSTNAME}
       - TS_EXTRA_ARGS=--advertise-exit-node
+      # tailscaled defaults to iptables-legacy; nft matches start-tailscale.sh
+      - TS_DEBUG_FIREWALL_MODE=nftables
     entrypoint: /start-tailscale.sh
     networks:
       vpn-net:

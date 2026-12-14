@@ -68,7 +68,9 @@ Getting one container to route through another, then through a VPN, depends on s
    own `tailscale set --auto-update` is not an option inside a container: the
    updated binary lands in the writable layer and is lost on recreate.
 
-7. **Peer-to-peer tailnet traffic bypasses the VPN** — only exit-node (general internet) traffic is policy-routed through gluetun; the `100.64.0.0/10` MASQUERADE rules target that egress specifically.
+7. **The tailscale container uses the nftables backend.** The image defaults to iptables-legacy, which fails on hosts whose kernel has no legacy tables loaded (measured on Ubuntu 26.04, kernel 7.0, 2026-10-27). `start-tailscale.sh` wraps `iptables` to `iptables-nft` and compose sets `TS_DEBUG_FIREWALL_MODE=nftables` for tailscaled; the two must agree.
+
+8. **Peer-to-peer tailnet traffic bypasses the VPN** — only exit-node (general internet) traffic is policy-routed through gluetun; the `100.64.0.0/10` MASQUERADE rules target that egress specifically.
 
 ### Where to make changes
 
