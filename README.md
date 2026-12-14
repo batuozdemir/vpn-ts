@@ -101,7 +101,8 @@ docker exec gluetun wget -qO- https://ifconfig.co   # should print the VPN's IP,
 ```
 
 The auth key is only used on the first start. Tailscale state is kept in
-`./tailscale`, so later restarts and recreates don't need it.
+the stack's tailscale directory (a mounted volume), so later restarts and recreates
+don't need it.
 
 ## Usage
 

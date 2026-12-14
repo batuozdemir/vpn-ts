@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A Docker Compose stack that turns a host into a **Tailscale exit node whose traffic is routed through a Gluetun VPN** (ProtonVPN via WireGuard by default; the provider is set in `.env`). Clients on the tailnet select this exit node and their internet traffic egresses through the VPN. There is no application code, build step, or test suite — it is shell scripts plus container orchestration.
 
-status: in service as a tailnet exit node plus a tailnet-only HTTP proxy on `:8888`; the deployment host and its state are recorded in the infra repo; no open work recorded
+status: in service as a tailnet exit node plus a tailnet-only HTTP proxy on `:8888`; the deployment host and its state are recorded in the infra repo; public on GitHub since 2026-12-14 with a fresh history, the VPN provider set in `.env` and the switcher listing locations from gluetun's server list (tested live with ProtonVPN only); no open work recorded
+
+Traps (2026-12-14, republishing): the deployed checkout on the host once carried a fix that had never been pushed (the nftables backend). Before rewriting history or republishing, compare the host's checkout with origin and bring anything missing over first.
 
 ## Commands
 
